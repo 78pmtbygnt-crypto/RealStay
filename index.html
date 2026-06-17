@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RealStay — The room you'll actually get</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #15120E;
+    --bg-elevated: #1D1812;
+    --paper: #E8E1D0;
+    --paper-dark: #D8CFB8;
+    --ink: #F5EFE2;
+    --ink-dim: #B3A998;
+    --ink-on-paper: #1D1812;
+    --red: #FF4A3D;
+    --teal: #1FB6A6;
+    --hairline: rgba(245,239,226,0.12);
+    --radius: 14px;
+    --display: 'Bricolage Grotesque', sans-serif;
+    --body: 'Inter', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+  body{
+    margin:0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  a{ color: inherit; }
+  img{ max-width:100%; display:block; }
+  .eyebrow{
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin: 0 0 12px;
+  }
+  h1,h2,h3{ font-family: var(--display); margin:0; line-height:1.05; }
+  .view{ display:none; }
+  .view.active{ display:block; }
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    position: sticky; top:0; z-index: 50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 18px 5vw;
+    background: rgba(21,18,14,0.88);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .logo{
+    font-family: var(--display); font-weight:700; font-size:22px;
+    letter-spacing: -0.01em; display:flex; align-items:center; gap:6px;
+    cursor:pointer; background:none; border:none; color:var(--ink);
+  }
+  .logo .dot{ color: var(--red); }
+  .nav-links{ display:flex; gap:28px; font-size:14px; font-weight:500; }
+  .nav-links a{ text-decoration:none; color: var(--ink-dim); cursor:pointer; }
+  .nav-links a:hover{ color: var(--ink); }
+  .btn{
+    font-family: var(--body); font-weight:600; font-size:14px;
+    border:none; border-radius: 999px; padding: 11px 20px; cursor:pointer;
+    transition: transform .15s ease, opacity .15s ease;
+  }
+  .btn:hover{ transform: translateY(-1px); }
+  .btn:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+  .btn-primary{ background: var(--red); color: var(--ink); }
+  .btn-ghost{ background: transparent; border:1px solid var(--hairline); color: var(--ink); }
+  .btn-small{ padding: 8px 16px; font-size: 13px; }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    display:flex; align-items:center; gap: 60px;
+    padding: 80px 5vw 70px; max-width: 1320px; margin: 0 auto;
+  }
+  .hero-text{ flex: 1 1 420px; max-width: 480px; }
+  .hero-text h1{ font-size: 50px; font-weight: 700; }
+  .hero-text h1 em{ color: var(--red); font-style: normal; }
+  .hero-text p{ color: var(--ink-dim); font-size: 17px; line-height:1.55; margin: 18px 0 28px; }
+  .search-row{ display:flex; gap:10px; }
+  .search-row input{
+    flex:1; background: var(--bg-elevated); border:1px solid var(--hairline);
+    border-radius: 10px; padding: 13px 16px; color: var(--ink); font-size:15px;
+    font-family: var(--body);
+  }
+  .search-row input::placeholder{ color: var(--ink-dim); }
+  .search-row input:focus-visible{ outline: 2px solid var(--teal); }
+  .chips{ display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  .chip{
+    font-family: var(--mono); font-size:12px; color: var(--ink-dim);
+    border:1px solid var(--hairline); border-radius:999px; padding:6px 12px;
+    cursor:pointer; background:none;
+  }
+  .chip:hover{ color: var(--ink); border-color: var(--teal); }
+
+  /* ---------- Product preview (phone mock) ---------- */
+  .preview-wrap{ flex: 1 1 480px; display:flex; flex-direction:column; align-items:center; }
+  .phone{
+    width: 300px; background: var(--bg-elevated); border: 1px solid var(--hairline);
+    border-radius: 30px; padding: 16px 16px 22px; transform: rotate(1deg);
+    box-shadow: 0 40px 70px -25px rgba(0,0,0,0.55);
+  }
+  .phone-notch{ width:54px; height:5px; background: var(--hairline); border-radius:4px; margin: 0 auto 16px; }
+  .phone-back{ color: var(--ink-dim); font-size:13px; margin-bottom: 14px; }
+  .phone-hotel-name{ font-family: var(--display); font-weight:700; font-size:18px; margin: 0 0 3px; }
+  .phone-hotel-meta{ font-family: var(--mono); font-size:10.5px; color: var(--teal); letter-spacing:0.04em; margin-bottom:14px; }
+  .phone-grid{ display:grid; grid-template-columns: repeat(2,1fr); gap:8px; }
+  .phone-photo{ position:relative; aspect-ratio: 1/1; border-radius:9px; overflow:hidden; }
+  .phone-photo .emoji{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:26px; }
+  .phone-photo .pcap{
+    position:absolute; bottom:6px; left:6px; right:6px;
+    background: rgba(0,0,0,0.55); color:#fff; font-family: var(--mono);
+    font-size:8.5px; padding: 3px 7px; border-radius:5px; line-height:1.3;
+  }
+  .preview-caption{
+    text-align:center; font-family: var(--mono); font-size:12px;
+    color: var(--ink-dim); margin-top:20px; letter-spacing:0.02em; max-width: 320px;
+  }
+  .preview-caption b{ color: var(--ink); }
+  .swatch-1{ background: linear-gradient(135deg,#cdb98a,#a3815a); }
+  .swatch-2{ background: linear-gradient(135deg,#5b8fa8,#2c5870); }
+  .swatch-3{ background: linear-gradient(135deg,#3a6e5e,#1d4537); }
+  .swatch-4{ background: linear-gradient(135deg,#b5552f,#7a3318); }
+  .swatch-5{ background: linear-gradient(135deg,#e7a93f,#c97c1f); }
+  .swatch-6{ background: linear-gradient(135deg,#2e3a52,#10141f); }
+  .swatch-7{ background: linear-gradient(135deg,#c97a8c,#8a3c52); }
+  .swatch-8{ background: linear-gradient(135deg,#8aa3a0,#566f6c); }
+
+  /* ---------- Sections ---------- */
+  section{ padding: 70px 5vw; max-width: 1320px; margin: 0 auto; }
+  .section-head{ max-width: 620px; margin-bottom: 44px; }
+  .section-head h2{ font-size: 34px; font-weight:700; }
+  .section-head p{ color: var(--ink-dim); margin-top:12px; font-size:16px; line-height:1.6; }
+
+  /* comparison */
+  .compare-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .compare-card{ border-radius: var(--radius); padding: 26px; }
+  .compare-card.staged{ background: var(--paper); color: var(--ink-on-paper); }
+  .compare-card.real{ background: var(--paper-dark); color: var(--ink-on-paper); }
+  .compare-card .tag{ font-family: var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:0.08em; opacity:0.6; }
+  .compare-card h3{ font-size:20px; margin: 8px 0 18px; }
+  .illustration{ height:170px; border-radius:8px; background: rgba(0,0,0,0.06); position:relative; margin-bottom:16px; display:flex; align-items:center; justify-content:center; font-size:38px; }
+  .compare-card .meta{ font-family: var(--mono); font-size:12px; opacity:0.65; }
+
+  /* browse */
+  .hotel-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:22px; }
+  .hotel-card{
+    background: var(--bg-elevated); border:1px solid var(--hairline); border-radius: var(--radius);
+    overflow:hidden; cursor:pointer; transition: transform .15s ease, border-color .15s ease;
+  }
+  .hotel-card:hover{ transform: translateY(-3px); border-color: var(--teal); }
+  .hotel-cover{ height:140px; display:flex; align-items:center; justify-content:center; font-size:34px; }
+  .hotel-body{ padding:16px 18px 20px; }
+  .hotel-city{ font-family: var(--mono); font-size:11px; color: var(--teal); text-transform:uppercase; letter-spacing:0.06em; }
+  .hotel-body h3{ font-size:19px; margin: 6px 0 8px; }
+  .hotel-meta{ font-family: var(--mono); font-size:12px; color: var(--ink-dim); }
+
+  /* how it works */
+  .steps{ display:grid; grid-template-columns: repeat(3,1fr); gap: 30px; }
+  .step .num{ font-family: var(--mono); color: var(--red); font-size:13px; margin-bottom:10px; }
+  .step h3{ font-size:18px; margin-bottom:8px; }
+  .step p{ color: var(--ink-dim); font-size:14px; line-height:1.55; margin:0; }
+
+  footer{ border-top:1px solid var(--hairline); padding: 36px 5vw; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  footer .logo{ font-size:18px; }
+  footer .tagline{ color: var(--ink-dim); font-family: var(--mono); font-size:12px; }
+
+  /* ---------- Hotel detail view ---------- */
+  .back-link{ display:inline-flex; align-items:center; gap:6px; color: var(--ink-dim); text-decoration:none; font-size:14px; cursor:pointer; background:none; border:none; font-family: var(--body); padding:0; }
+  .back-link:hover{ color: var(--ink); }
+  .hotel-header{ padding: 36px 5vw 0; max-width:1320px; margin:0 auto; }
+  .hotel-header .tag-pill{
+    display:inline-block; font-family: var(--mono); font-size:11px; color: var(--teal);
+    border:1px solid var(--teal); border-radius:999px; padding:4px 12px; margin-bottom:14px;
+  }
+  .hotel-header h2{ font-size:36px; }
+  .hotel-header .desc{ color: var(--ink-dim); max-width:560px; margin:14px 0 6px; line-height:1.6; }
+  .hotel-stats{ font-family: var(--mono); font-size:13px; color: var(--ink-dim); margin: 10px 0 24px; }
+  .tabs{ display:flex; gap:26px; border-bottom:1px solid var(--hairline); margin-bottom:30px; }
+  .tab{ padding: 10px 2px 14px; font-weight:600; font-size:14px; color: var(--ink-dim); border-bottom:2px solid transparent; cursor:default; }
+  .tab.active{ color: var(--ink); border-color: var(--red); }
+  .hotel-body-wrap{ padding: 0 5vw 80px; max-width:1320px; margin:0 auto; }
+  .add-photo-row{ display:flex; justify-content:flex-end; margin-bottom: 26px; }
+
+  .upload-panel{
+    background: var(--bg-elevated); border:1px solid var(--hairline); border-radius: var(--radius);
+    padding: 24px; margin-bottom: 32px; display:none;
+  }
+  .upload-panel.open{ display:block; }
+  .upload-panel h3{ font-size:18px; margin-bottom:16px; }
+  .upload-row{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+  .file-btn{
+    background: var(--bg); border:1px dashed var(--hairline); border-radius:10px;
+    padding: 12px 16px; font-family: var(--mono); font-size:13px; color: var(--ink-dim);
+    cursor:pointer; display:flex; align-items:center; gap:10px;
+  }
+  .file-btn:hover{ border-color: var(--teal); color: var(--ink); }
+  .upload-panel input[type=text]{
+    flex:1; min-width:220px; background: var(--bg); border:1px solid var(--hairline);
+    border-radius:10px; padding:12px 14px; color: var(--ink); font-family: var(--body); font-size:14px;
+  }
+  .tag-select{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .tag-select .chip.selected{ background: var(--teal); color: var(--bg); border-color: var(--teal); }
+
+  .photo-grid{ display:grid; grid-template-columns: repeat(4,1fr); gap:18px; }
+  .photo-card{ border-radius: 10px; overflow:hidden; background: var(--bg-elevated); border:1px solid var(--hairline); }
+  .photo-card .img-area{ height:170px; display:flex; align-items:center; justify-content:center; font-size:32px; position:relative; overflow:hidden; }
+  .photo-card .img-area img{ width:100%; height:100%; object-fit:cover; position:absolute; inset:0; }
+  .photo-card .caption{ padding: 12px 14px 6px; font-size:13.5px; line-height:1.4; }
+  .photo-card .meta{ padding: 0 14px 14px; font-family: var(--mono); font-size:11px; color: var(--ink-dim); }
+
+  .empty-state{
+    border: 1px dashed var(--hairline); border-radius: var(--radius); padding: 50px 30px;
+    text-align:center; color: var(--ink-dim);
+  }
+  .empty-state strong{ color: var(--ink); display:block; font-size:17px; margin-bottom:8px; font-family: var(--display); }
+
+  .toast{
+    position: fixed; bottom: 26px; left:50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: var(--bg); padding: 13px 22px; border-radius: 999px;
+    font-size: 14px; font-weight:600; opacity:0; pointer-events:none; transition: all .3s ease; z-index:100;
+  }
+  .toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 860px){
+    .hero{ flex-direction:column; padding-top: 50px; }
+    .hero-text{ max-width:none; }
+    .hero-text h1{ font-size:38px; }
+    .nav-links{ display:none; }
+    .compare-grid{ grid-template-columns: 1fr; }
+    .hotel-grid{ grid-template-columns: repeat(2,1fr); }
+    .steps{ grid-template-columns: 1fr; }
+    .photo-grid{ grid-template-columns: repeat(2,1fr); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="logo" onclick="showView('home')">RealStay<span class="dot">.</span></button>
+  <nav class="nav-links">
+    <a onclick="showView('home'); scrollToId('browse')">Browse hotels</a>
+    <a onclick="showView('home'); scrollToId('how')">How it works</a>
+  </nav>
+  <button class="btn btn-primary" onclick="showView('home'); scrollToId('browse')">Add a photo</button>
+</header>
+
+<!-- ===================== HOME VIEW ===================== -->
+<main id="view-home" class="view active">
+
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">Real photos. Real stays.</p>
+      <h1>See the room <em>before</em> you book it.</h1>
+      <p>Hotels pick their best angle. RealStay shows you what guests actually saw — uploaded straight from their phones, no filters required.</p>
+      <div class="search-row">
+        <input type="text" placeholder="Search a hotel or city in Spain…" id="search-input">
+        <button class="btn btn-primary" onclick="scrollToId('browse')">Search</button>
+      </div>
+      <div class="chips">
+        <button class="chip">Sitges</button>
+        <button class="chip">Madrid</button>
+        <button class="chip">Barcelona</button>
+        <button class="chip">Gran Canaria</button>
+        <button class="chip">Ibiza</button>
+      </div>
+    </div>
+    <div class="preview-wrap">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-back">← All hotels</div>
+        <p class="phone-hotel-name">Hotel Mediterráneo</p>
+        <p class="phone-hotel-meta">SITGES · 6 GUEST PHOTOS</p>
+        <div class="phone-grid">
+          <div class="phone-photo swatch-2"><span class="emoji">🏖️</span><span class="pcap">@marcos_v · pool</span></div>
+          <div class="phone-photo swatch-1"><span class="emoji">🛏️</span></div>
+          <div class="phone-photo swatch-5"><span class="emoji">🌅</span></div>
+          <div class="phone-photo swatch-4"><span class="emoji">☕</span></div>
+        </div>
+      </div>
+      <p class="preview-caption">A real RealStay hotel page — <b>every photo posted by an actual guest,</b> not the hotel.</p>
+    </div>
+  </section>
+
+  <section class="comparison">
+    <div class="section-head">
+      <p class="eyebrow">The problem</p>
+      <h2>Every listing photo is the hotel's best day.</h2>
+      <p>Professional shoots, wide lenses, perfect light. None of it tells you what the room is actually like on a Tuesday in your size of suitcase.</p>
+    </div>
+    <div class="compare-grid">
+      <div class="compare-card staged">
+        <p class="tag">What the listing shows you</p>
+        <h3>Deluxe Double Room</h3>
+        <div class="illustration">🛏️</div>
+        <p class="meta">Listing photo · professionally shot, 2023</p>
+      </div>
+      <div class="compare-card real">
+        <p class="tag">What RealStay shows you</p>
+        <h3>Deluxe Double Room</h3>
+        <div class="illustration">🧳</div>
+        <p class="meta">Posted by @camila_v · 14 June 2026</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="browse">
+    <div class="section-head">
+      <p class="eyebrow">Now launching</p>
+      <h2>Starting with hotels our community already trusts.</h2>
+      <p>We're launching with LGBTQ+-friendly hotels across Spain — places people in the community already recommend to each other. More destinations are coming as the community grows.</p>
+    </div>
+    <div class="hotel-grid" id="hotel-grid"></div>
+  </section>
+
+  <section id="how">
+    <div class="section-head">
+      <p class="eyebrow">How it works</p>
+      <h2>Three steps to an honest answer.</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><p class="num">01</p><h3>Search a hotel</h3><p>Find the place you're considering, anywhere it's listed on RealStay.</p></div>
+      <div class="step"><p class="num">02</p><h3>See guests' real photos</h3><p>Browse what people actually posted — rooms, views, breakfast, the lot.</p></div>
+      <div class="step"><p class="num">03</p><h3>Book with confidence</h3><p>Decide with the full picture, not just the hotel's favourite angle.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="logo">RealStay<span class="dot">.</span></span>
+    <span class="tagline">THE ROOM YOU'LL ACTUALLY GET</span>
+  </footer>
+</main>
+
+<!-- ===================== HOTEL DETAIL VIEW ===================== -->
+<main id="view-hotel" class="view">
+  <div class="hotel-header">
+    <button class="back-link" onclick="showView('home')">← All hotels</button>
+    <div style="margin-top:18px;">
+      <span class="tag-pill" id="hotel-city-pill"></span>
+      <h2 id="hotel-name"></h2>
+      <p class="desc" id="hotel-desc"></p>
+      <p class="hotel-stats" id="hotel-stats"></p>
+    </div>
+    <div class="tabs">
+      <div class="tab active">Photos</div>
+      <div class="tab">Info</div>
+    </div>
+  </div>
+
+  <div class="hotel-body-wrap">
+    <div class="add-photo-row">
+      <button class="btn btn-primary" id="toggle-upload-btn" onclick="toggleUpload()">+ Add your photo</button>
+    </div>
+
+    <div class="upload-panel" id="upload-panel">
+      <h3>Share what it's really like</h3>
+      <div class="upload-row">
+        <label class="file-btn">
+          📎 <span id="file-name-label">Choose a photo from your device</span>
+          <input type="file" accept="image/*" id="file-input" style="display:none" onchange="handleFileChosen(event)">
+        </label>
+        <input type="text" id="caption-input" placeholder="Say something honest about it…">
+      </div>
+      <div class="tag-select" id="tag-select">
+        <button class="chip" data-tag="Room">Room</button>
+        <button class="chip" data-tag="View">View</button>
+        <button class="chip" data-tag="Pool">Pool</button>
+        <button class="chip" data-tag="Breakfast">Breakfast</button>
+        <button class="chip" data-tag="Bathroom">Bathroom</button>
+      </div>
+      <button class="btn btn-primary" onclick="postPhoto()">Post photo</button>
+    </div>
+
+    <div id="photo-area"></div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- Data ---------------- */
+const SCENES = {
+  pool: {icon:'🏖️', swatch:'swatch-3'},
+  room: {icon:'🛏️', swatch:'swatch-1'},
+  view: {icon:'🌅', swatch:'swatch-5'},
+  breakfast: {icon:'☕', swatch:'swatch-4'},
+  bath: {icon:'🛁', swatch:'swatch-2'},
+  exterior: {icon:'🏨', swatch:'swatch-6'},
+};
+
+const hotels = [
+  {
+    id:'mediterraneo', name:'Hotel Mediterráneo', city:'Sitges', emoji:'🏖️', cover:'swatch-2',
+    desc:'A quiet courtyard hotel two streets back from the Sitges promenade, long popular with LGBTQ+ travellers.',
+    photos:[
+      {scene:'pool', user:'@marcos_v', date:'2 Jun 2026', caption:'Pool is smaller than the photos suggest but never crowded before 11am.'},
+      {scene:'room', user:'@laia.travels', date:'28 May 2026', caption:'Room 14 — air con is loud at night, worth knowing.'},
+      {scene:'view', user:'@diego_sitges', date:'20 May 2026', caption:'Sea view room is worth the upgrade, genuinely.'},
+      {scene:'breakfast', user:'@ana_b', date:'14 May 2026', caption:'Breakfast room is tiny, go early or you\'re standing.'},
+      {scene:'bath', user:'@marcos_v', date:'3 May 2026', caption:'Walk-in shower, water pressure is great.'},
+      {scene:'exterior', user:'@nilo_k', date:'29 Apr 2026', caption:'Easy 6 min walk to the beach, uphill on the way back.'},
+    ]
+  },
+  {
+    id:'casalola', name:'Casa Lola', city:'Madrid', emoji:'🏳️‍🌈', cover:'swatch-7',
+    desc:'A boutique stay in Chueca, two minutes from the square, popular for its rooftop terrace.',
+    photos:[
+      {scene:'exterior', user:'@hugo.mad', date:'10 Jun 2026', caption:'Easy to miss the entrance — small unmarked door.'},
+      {scene:'room', user:'@pia_r', date:'1 Jun 2026', caption:'Small but quiet, double glazing actually works.'},
+      {scene:'view', user:'@samu_', date:'22 May 2026', caption:'Rooftop view at sunset, worth the 5 flights of stairs.'},
+      {scene:'breakfast', user:'@hugo.mad', date:'19 May 2026', caption:'No breakfast included — there\'s a great café next door though.'},
+    ]
+  },
+  {
+    id:'brisa', name:'Hotel Brisa', city:'Barcelona', emoji:'🌇', cover:'swatch-5',
+    desc:'Mid-century building in the Eixample, near the Gaixample strip, recently renovated.',
+    photos:[
+      {scene:'room', user:'@jordi.bcn', date:'6 Jun 2026', caption:'Renovated rooms only on floors 3-5, ask before booking.'},
+      {scene:'bath', user:'@maite_', date:'30 May 2026', caption:'Older rooms still have the original 90s bathroom tiles.'},
+      {scene:'view', user:'@jordi.bcn', date:'18 May 2026', caption:'Street noise until about 1am on weekends.'},
+      {scene:'breakfast', user:'@nora.k', date:'9 May 2026', caption:'Breakfast spread is genuinely better than the photos show.'},
+    ]
+  },
+  {
+    id:'maspalomas', name:'Villa Maspalomas', city:'Gran Canaria', emoji:'🌴', cover:'swatch-4',
+    desc:'Adults-only villa stay near the dunes, a short walk to Maspalomas\' beach clubs.',
+    photos:[
+      {scene:'pool', user:'@kev_travels', date:'12 Jun 2026', caption:'Pool area gets full by midday, sun loungers go fast.'},
+      {scene:'exterior', user:'@dani_gc', date:'5 Jun 2026', caption:'10 min walk to the beach, free shuttle exists but rarely on time.'},
+      {scene:'room', user:'@kev_travels', date:'29 May 2026', caption:'Garden rooms are quieter than poolside ones.'},
+    ]
+  },
+  {
+    id:'salinas', name:'Hotel Salinas', city:'Ibiza', emoji:'🌊', cover:'swatch-8',
+    desc:'A smaller stay near Las Salinas beach, quieter than the main strip hotels.',
+    photos:[
+      {scene:'view', user:'@theo_ibz', date:'15 Jun 2026', caption:'Salt-flat view from the upper rooms is unreal at golden hour.'},
+    ]
+  },
+];
+
+let currentHotelId = null;
+let selectedTag = null;
+let uploadedPhotos = {}; // sessionId -> [photos]
+
+/* ---------------- View switching ---------------- */
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  window.scrollTo({top:0, behavior:'instant'});
+}
+function scrollToId(id){
+  setTimeout(()=>{ const el = document.getElementById(id); if(el) el.scrollIntoView({behavior:'smooth'}); }, 30);
+}
+
+/* ---------------- Render: hotel grid ---------------- */
+function renderHotelGrid(){
+  const grid = document.getElementById('hotel-grid');
+  grid.innerHTML = hotels.map(h=>{
+    const count = h.photos.length + (uploadedPhotos[h.id]?.length || 0);
+    const countLabel = count <= 1 ? `${count} guest photo — be the next` : `${count} guest photos`;
+    return `
+      <div class="hotel-card" onclick="openHotel('${h.id}')">
+        <div class="hotel-cover ${h.cover}">${h.emoji}</div>
+        <div class="hotel-body">
+          <p class="hotel-city">${h.city}</p>
+          <h3>${h.name}</h3>
+          <p class="hotel-meta">${countLabel}</p>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+/* ---------------- Hotel detail ---------------- */
+function openHotel(id){
+  currentHotelId = id;
+  selectedTag = null;
+  const h = hotels.find(x=>x.id===id);
+  document.getElementById('hotel-city-pill').textContent = h.city + ' · Spain';
+  document.getElementById('hotel-name').textContent = h.name;
+  document.getElementById('hotel-desc').textContent = h.desc;
+  const total = h.photos.length + (uploadedPhotos[id]?.length || 0);
+  document.getElementById('hotel-stats').textContent = `${total} guest photo${total===1?'':'s'} · on RealStay since 2026`;
+  document.getElementById('upload-panel').classList.remove('open');
+  document.getElementById('file-name-label').textContent = 'Choose a photo from your device';
+  document.getElementById('caption-input').value = '';
+  document.querySelectorAll('#tag-select .chip').forEach(c=>c.classList.remove('selected'));
+  renderPhotoArea();
+  showView('hotel');
+}
+
+function renderPhotoArea(){
+  const h = hotels.find(x=>x.id===currentHotelId);
+  const extra = uploadedPhotos[currentHotelId] || [];
+  const all = [...extra, ...h.photos];
+  const area = document.getElementById('photo-area');
+
+  if(all.length === 0){
+    area.innerHTML = `<div class="empty-state"><strong>No guest photos yet.</strong>Be the first to show what this place is really like.</div>`;
+    return;
+  }
+
+  area.innerHTML = `<div class="photo-grid">${all.map(p=>{
+    if(p.isUpload){
+      return `<div class="photo-card">
+        <div class="img-area"><img src="${p.img}" alt="${p.caption}"></div>
+        <p class="caption">${p.caption || 'No caption added.'}</p>
+        <p class="meta">${p.user} · ${p.date}</p>
+      </div>`;
+    }
+    const sc = SCENES[p.scene];
+    return `<div class="photo-card">
+      <div class="img-area ${sc.swatch}">${sc.icon}</div>
+      <p class="caption">${p.caption}</p>
+      <p class="meta">${p.user} · ${p.date}</p>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+/* ---------------- Upload flow ---------------- */
+function toggleUpload(){
+  document.getElementById('upload-panel').classList.toggle('open');
+}
+
+let pendingImageData = null;
+function handleFileChosen(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  document.getElementById('file-name-label').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{ pendingImageData = ev.target.result; };
+  reader.readAsDataURL(file);
+}
+
+document.addEventListener('click', (e)=>{
+  if(e.target.closest('#tag-select .chip')){
+    document.querySelectorAll('#tag-select .chip').forEach(c=>c.classList.remove('selected'));
+    e.target.closest('.chip').classList.add('selected');
+    selectedTag = e.target.closest('.chip').dataset.tag;
+  }
+});
+
+function postPhoto(){
+  const caption = document.getElementById('caption-input').value.trim();
+  if(!pendingImageData){
+    showToast("Choose a photo first.");
+    return;
+  }
+  if(!uploadedPhotos[currentHotelId]) uploadedPhotos[currentHotelId] = [];
+  uploadedPhotos[currentHotelId].unshift({
+    isUpload:true,
+    img: pendingImageData,
+    caption: caption || (selectedTag ? `${selectedTag} — posted by you` : ''),
+    user: 'You',
+    date: 'just now'
+  });
+  pendingImageData = null;
+  document.getElementById('file-name-label').textContent = 'Choose a photo from your device';
+  document.getElementById('caption-input').value = '';
+  document.querySelectorAll('#tag-select .chip').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('upload-panel').classList.remove('open');
+  renderPhotoArea();
+  showToast("Photo posted — thanks for keeping it real.");
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+/* ---------------- Init ---------------- */
+renderHotelGrid();
+</script>
+</body>
+</html>
