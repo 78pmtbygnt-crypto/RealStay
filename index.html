@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
     --bg: #15120E;
@@ -75,6 +76,33 @@
   .btn-primary{ background: var(--red); color: var(--ink); }
   .btn-ghost{ background: transparent; border:1px solid var(--hairline); color: var(--ink); }
   .btn-small{ padding: 8px 16px; font-size: 13px; }
+
+  /* ---------- Auth ---------- */
+  .auth-area{ display:flex; align-items:center; gap:14px; }
+  .auth-user{ font-family: var(--mono); font-size:13px; color: var(--ink-dim); display:flex; align-items:center; gap:10px; }
+  .auth-user button{ background:none; border:none; color: var(--ink-dim); text-decoration:underline; cursor:pointer; font-family: var(--body); font-size:13px; padding:0; }
+  .auth-user button:hover{ color: var(--ink); }
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.6); display:none;
+    align-items:center; justify-content:center; z-index:200; padding:20px;
+  }
+  .modal-overlay.open{ display:flex; }
+  .modal-box{
+    background: var(--bg-elevated); border:1px solid var(--hairline); border-radius: var(--radius);
+    padding: 30px; width:100%; max-width:380px; position:relative;
+  }
+  .modal-box h3{ font-size:20px; margin-bottom:6px; }
+  .modal-box p.sub{ color: var(--ink-dim); font-size:13px; margin:0 0 20px; }
+  .modal-box input{
+    width:100%; background: var(--bg); border:1px solid var(--hairline); border-radius:10px;
+    padding:12px 14px; color: var(--ink); font-family: var(--body); font-size:14px; margin-bottom:12px;
+  }
+  .modal-close{ position:absolute; top:16px; right:18px; background:none; border:none; color: var(--ink-dim); font-size:18px; cursor:pointer; }
+  .modal-close:hover{ color: var(--ink); }
+  .modal-switch{ margin-top:14px; font-size:13px; color: var(--ink-dim); text-align:center; }
+  .modal-switch button{ background:none; border:none; color: var(--teal); cursor:pointer; font-family: var(--body); font-size:13px; padding:0; text-decoration:underline; }
+  .modal-error{ color: var(--red); font-size:13px; margin: -4px 0 12px; display:none; }
+  .modal-error.show{ display:block; }
 
   /* ---------- Hero ---------- */
   .hero{
@@ -254,7 +282,9 @@
     <a onclick="showView('home'); scrollToId('browse')">Browse hotels</a>
     <a onclick="showView('home'); scrollToId('how')">How it works</a>
   </nav>
-  <button class="btn btn-primary" onclick="showView('home'); scrollToId('browse')">Add a photo</button>
+  <div class="auth-area" id="auth-area">
+    <button class="btn btn-ghost btn-small" onclick="openAuthModal()">Log in</button>
+  </div>
 </header>
 
 <!-- ===================== HOME VIEW ===================== -->
@@ -361,7 +391,7 @@
 
   <div class="hotel-body-wrap">
     <div class="add-photo-row">
-      <button class="btn btn-primary" id="toggle-upload-btn" onclick="toggleUpload()">+ Add your photo</button>
+      <button class="btn btn-primary" id="toggle-upload-btn" onclick="handleAddPhotoClick()">+ Add your photo</button>
     </div>
 
     <div class="upload-panel" id="upload-panel">
@@ -389,71 +419,35 @@
 
 <div class="toast" id="toast"></div>
 
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeAuthModal()">✕</button>
+    <h3 id="auth-title">Log in to RealStay</h3>
+    <p class="sub" id="auth-sub">You'll need an account before you can post a photo.</p>
+    <p class="modal-error" id="auth-error"></p>
+    <input type="email" id="auth-email" placeholder="Email address">
+    <input type="password" id="auth-password" placeholder="Password">
+    <button class="btn btn-primary" style="width:100%;" id="auth-submit" onclick="submitAuth()">Log in</button>
+    <p class="modal-switch">
+      <span id="auth-switch-text">Don't have an account?</span>
+      <button onclick="toggleAuthMode()" id="auth-switch-btn">Sign up</button>
+    </p>
+  </div>
+</div>
+
 <script>
-/* ---------------- Data ---------------- */
-const SCENES = {
-  pool: {icon:'🏖️', swatch:'swatch-3'},
-  room: {icon:'🛏️', swatch:'swatch-1'},
-  view: {icon:'🌅', swatch:'swatch-5'},
-  breakfast: {icon:'☕', swatch:'swatch-4'},
-  bath: {icon:'🛁', swatch:'swatch-2'},
-  exterior: {icon:'🏨', swatch:'swatch-6'},
-};
+/* ---------------- Supabase setup ---------------- */
+const SUPABASE_URL = 'https://rdanenueyhhquswhpmkc.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_LAFzbChLwjevGCdRN4flVQ_G0tYOsAo';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const hotels = [
-  {
-    id:'mediterraneo', name:'Hotel Mediterráneo', city:'Sitges', emoji:'🏖️', cover:'swatch-2',
-    desc:'A quiet courtyard hotel two streets back from the Sitges promenade, long popular with LGBTQ+ travellers.',
-    photos:[
-      {scene:'pool', user:'@marcos_v', date:'2 Jun 2026', caption:'Pool is smaller than the photos suggest but never crowded before 11am.'},
-      {scene:'room', user:'@laia.travels', date:'28 May 2026', caption:'Room 14 — air con is loud at night, worth knowing.'},
-      {scene:'view', user:'@diego_sitges', date:'20 May 2026', caption:'Sea view room is worth the upgrade, genuinely.'},
-      {scene:'breakfast', user:'@ana_b', date:'14 May 2026', caption:'Breakfast room is tiny, go early or you\'re standing.'},
-      {scene:'bath', user:'@marcos_v', date:'3 May 2026', caption:'Walk-in shower, water pressure is great.'},
-      {scene:'exterior', user:'@nilo_k', date:'29 Apr 2026', caption:'Easy 6 min walk to the beach, uphill on the way back.'},
-    ]
-  },
-  {
-    id:'casalola', name:'Casa Lola', city:'Madrid', emoji:'🏳️‍🌈', cover:'swatch-7',
-    desc:'A boutique stay in Chueca, two minutes from the square, popular for its rooftop terrace.',
-    photos:[
-      {scene:'exterior', user:'@hugo.mad', date:'10 Jun 2026', caption:'Easy to miss the entrance — small unmarked door.'},
-      {scene:'room', user:'@pia_r', date:'1 Jun 2026', caption:'Small but quiet, double glazing actually works.'},
-      {scene:'view', user:'@samu_', date:'22 May 2026', caption:'Rooftop view at sunset, worth the 5 flights of stairs.'},
-      {scene:'breakfast', user:'@hugo.mad', date:'19 May 2026', caption:'No breakfast included — there\'s a great café next door though.'},
-    ]
-  },
-  {
-    id:'brisa', name:'Hotel Brisa', city:'Barcelona', emoji:'🌇', cover:'swatch-5',
-    desc:'Mid-century building in the Eixample, near the Gaixample strip, recently renovated.',
-    photos:[
-      {scene:'room', user:'@jordi.bcn', date:'6 Jun 2026', caption:'Renovated rooms only on floors 3-5, ask before booking.'},
-      {scene:'bath', user:'@maite_', date:'30 May 2026', caption:'Older rooms still have the original 90s bathroom tiles.'},
-      {scene:'view', user:'@jordi.bcn', date:'18 May 2026', caption:'Street noise until about 1am on weekends.'},
-      {scene:'breakfast', user:'@nora.k', date:'9 May 2026', caption:'Breakfast spread is genuinely better than the photos show.'},
-    ]
-  },
-  {
-    id:'maspalomas', name:'Villa Maspalomas', city:'Gran Canaria', emoji:'🌴', cover:'swatch-4',
-    desc:'Adults-only villa stay near the dunes, a short walk to Maspalomas\' beach clubs.',
-    photos:[
-      {scene:'pool', user:'@kev_travels', date:'12 Jun 2026', caption:'Pool area gets full by midday, sun loungers go fast.'},
-      {scene:'exterior', user:'@dani_gc', date:'5 Jun 2026', caption:'10 min walk to the beach, free shuttle exists but rarely on time.'},
-      {scene:'room', user:'@kev_travels', date:'29 May 2026', caption:'Garden rooms are quieter than poolside ones.'},
-    ]
-  },
-  {
-    id:'salinas', name:'Hotel Salinas', city:'Ibiza', emoji:'🌊', cover:'swatch-8',
-    desc:'A smaller stay near Las Salinas beach, quieter than the main strip hotels.',
-    photos:[
-      {scene:'view', user:'@theo_ibz', date:'15 Jun 2026', caption:'Salt-flat view from the upper rooms is unreal at golden hour.'},
-    ]
-  },
-];
-
+let hotels = [];
+let currentUser = null;
 let currentHotelId = null;
 let selectedTag = null;
-let uploadedPhotos = {}; // sessionId -> [photos]
+let pendingImageFile = null;
+let pendingAction = null;
+let authMode = 'login';
 
 /* ---------------- View switching ---------------- */
 function showView(name){
@@ -465,15 +459,109 @@ function scrollToId(id){
   setTimeout(()=>{ const el = document.getElementById(id); if(el) el.scrollIntoView({behavior:'smooth'}); }, 30);
 }
 
-/* ---------------- Render: hotel grid ---------------- */
+/* ---------------- Auth ---------------- */
+function openAuthModal(){ document.getElementById('auth-modal').classList.add('open'); }
+function closeAuthModal(){
+  document.getElementById('auth-modal').classList.remove('open');
+  document.getElementById('auth-error').classList.remove('show');
+  document.getElementById('auth-email').value = '';
+  document.getElementById('auth-password').value = '';
+}
+function toggleAuthMode(){
+  authMode = authMode === 'login' ? 'signup' : 'login';
+  const signup = authMode === 'signup';
+  document.getElementById('auth-title').textContent = signup ? 'Create your RealStay account' : 'Log in to RealStay';
+  document.getElementById('auth-submit').textContent = signup ? 'Sign up' : 'Log in';
+  document.getElementById('auth-switch-text').textContent = signup ? 'Already have an account?' : "Don't have an account?";
+  document.getElementById('auth-switch-btn').textContent = signup ? 'Log in' : 'Sign up';
+}
+
+async function submitAuth(){
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const errorEl = document.getElementById('auth-error');
+  errorEl.classList.remove('show');
+
+  if(!email || !password){
+    errorEl.textContent = 'Enter an email and password.';
+    errorEl.classList.add('show');
+    return;
+  }
+
+  const result = authMode === 'signup'
+    ? await sb.auth.signUp({ email, password })
+    : await sb.auth.signInWithPassword({ email, password });
+
+  if(result.error){
+    errorEl.textContent = result.error.message;
+    errorEl.classList.add('show');
+    return;
+  }
+
+  if(authMode === 'signup' && !result.data.session){
+    errorEl.textContent = 'Account created — check your email to confirm, then log in.';
+    errorEl.classList.add('show');
+    return;
+  }
+
+  currentUser = result.data.session?.user || result.data.user;
+  closeAuthModal();
+  renderAuthArea();
+  showToast(authMode === 'signup' ? "You're signed up and logged in." : "Logged in.");
+
+  if(pendingAction === 'upload'){
+    pendingAction = null;
+    document.getElementById('upload-panel').classList.add('open');
+  }
+}
+
+async function logout(){
+  await sb.auth.signOut();
+  currentUser = null;
+  renderAuthArea();
+  showToast("Logged out.");
+}
+
+function renderAuthArea(){
+  const area = document.getElementById('auth-area');
+  if(currentUser){
+    const name = currentUser.email.split('@')[0];
+    area.innerHTML = `<span class="auth-user">${name} <button onclick="logout()">Log out</button></span>`;
+  } else {
+    area.innerHTML = `<button class="btn btn-ghost btn-small" onclick="openAuthModal()">Log in</button>`;
+  }
+}
+
+async function restoreSession(){
+  const { data } = await sb.auth.getSession();
+  currentUser = data.session?.user || null;
+  renderAuthArea();
+}
+
+/* ---------------- Hotels ---------------- */
+async function loadHotels(){
+  const { data, error } = await sb.from('hotels').select('*').order('created_at');
+  if(error){ console.error(error); showToast('Could not load hotels — check your connection.'); return; }
+  hotels = data || [];
+  for(const h of hotels){
+    const { count } = await sb.from('photos').select('id', { count:'exact', head:true }).eq('hotel_id', h.id);
+    h.photoCount = count || 0;
+  }
+  renderHotelGrid();
+}
+
 function renderHotelGrid(){
   const grid = document.getElementById('hotel-grid');
-  grid.innerHTML = hotels.map(h=>{
-    const count = h.photos.length + (uploadedPhotos[h.id]?.length || 0);
-    const countLabel = count <= 1 ? `${count} guest photo — be the next` : `${count} guest photos`;
+  if(hotels.length === 0){
+    grid.innerHTML = `<div class="empty-state"><strong>No hotels yet.</strong>Add some in Supabase's Table Editor to get started.</div>`;
+    return;
+  }
+  grid.innerHTML = hotels.map((h,i)=>{
+    const swatch = 'swatch-' + ((i % 8) + 1);
+    const countLabel = h.photoCount <= 1 ? `${h.photoCount} guest photo — be the next` : `${h.photoCount} guest photos`;
     return `
       <div class="hotel-card" onclick="openHotel('${h.id}')">
-        <div class="hotel-cover ${h.cover}">${h.emoji}</div>
+        <div class="hotel-cover ${swatch}">${h.cover_emoji || '🏨'}</div>
         <div class="hotel-body">
           <p class="hotel-city">${h.city}</p>
           <h3>${h.name}</h3>
@@ -484,64 +572,66 @@ function renderHotelGrid(){
 }
 
 /* ---------------- Hotel detail ---------------- */
-function openHotel(id){
+async function openHotel(id){
   currentHotelId = id;
   selectedTag = null;
   const h = hotels.find(x=>x.id===id);
   document.getElementById('hotel-city-pill').textContent = h.city + ' · Spain';
   document.getElementById('hotel-name').textContent = h.name;
-  document.getElementById('hotel-desc').textContent = h.desc;
-  const total = h.photos.length + (uploadedPhotos[id]?.length || 0);
-  document.getElementById('hotel-stats').textContent = `${total} guest photo${total===1?'':'s'} · on RealStay since 2026`;
+  document.getElementById('hotel-desc').textContent = h.description || '';
   document.getElementById('upload-panel').classList.remove('open');
   document.getElementById('file-name-label').textContent = 'Choose a photo from your device';
   document.getElementById('caption-input').value = '';
   document.querySelectorAll('#tag-select .chip').forEach(c=>c.classList.remove('selected'));
-  renderPhotoArea();
   showView('hotel');
+  await loadPhotos(id);
 }
 
-function renderPhotoArea(){
-  const h = hotels.find(x=>x.id===currentHotelId);
-  const extra = uploadedPhotos[currentHotelId] || [];
-  const all = [...extra, ...h.photos];
+async function loadPhotos(hotelId){
   const area = document.getElementById('photo-area');
+  area.innerHTML = `<p style="color:var(--ink-dim); font-family:var(--mono); font-size:13px;">Loading photos…</p>`;
 
-  if(all.length === 0){
+  const { data, error } = await sb
+    .from('photos')
+    .select('*')
+    .eq('hotel_id', hotelId)
+    .order('created_at', { ascending:false });
+
+  if(error){ console.error(error); area.innerHTML = `<p style="color:var(--ink-dim);">Couldn't load photos.</p>`; return; }
+
+  document.getElementById('hotel-stats').textContent =
+    `${data.length} guest photo${data.length===1?'':'s'} · on RealStay since 2026`;
+
+  if(data.length === 0){
     area.innerHTML = `<div class="empty-state"><strong>No guest photos yet.</strong>Be the first to show what this place is really like.</div>`;
     return;
   }
 
-  area.innerHTML = `<div class="photo-grid">${all.map(p=>{
-    if(p.isUpload){
-      return `<div class="photo-card">
-        <div class="img-area"><img src="${p.img}" alt="${p.caption}"></div>
-        <p class="caption">${p.caption || 'No caption added.'}</p>
-        <p class="meta">${p.user} · ${p.date}</p>
-      </div>`;
-    }
-    const sc = SCENES[p.scene];
+  area.innerHTML = `<div class="photo-grid">${data.map(p=>{
+    const when = new Date(p.created_at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
     return `<div class="photo-card">
-      <div class="img-area ${sc.swatch}">${sc.icon}</div>
-      <p class="caption">${p.caption}</p>
-      <p class="meta">${p.user} · ${p.date}</p>
+      <div class="img-area"><img src="${p.image_url}" alt="${p.caption || ''}"></div>
+      <p class="caption">${p.caption || (p.tag ? p.tag : 'No caption added.')}</p>
+      <p class="meta">A guest · ${when}</p>
     </div>`;
   }).join('')}</div>`;
 }
 
 /* ---------------- Upload flow ---------------- */
-function toggleUpload(){
+function handleAddPhotoClick(){
+  if(!currentUser){
+    pendingAction = 'upload';
+    openAuthModal();
+    return;
+  }
   document.getElementById('upload-panel').classList.toggle('open');
 }
 
-let pendingImageData = null;
 function handleFileChosen(e){
   const file = e.target.files[0];
   if(!file) return;
+  pendingImageFile = file;
   document.getElementById('file-name-label').textContent = file.name;
-  const reader = new FileReader();
-  reader.onload = (ev)=>{ pendingImageData = ev.target.result; };
-  reader.readAsDataURL(file);
 }
 
 document.addEventListener('click', (e)=>{
@@ -552,26 +642,56 @@ document.addEventListener('click', (e)=>{
   }
 });
 
-function postPhoto(){
-  const caption = document.getElementById('caption-input').value.trim();
-  if(!pendingImageData){
+async function postPhoto(){
+  if(!currentUser){
+    pendingAction = 'upload';
+    openAuthModal();
+    return;
+  }
+  if(!pendingImageFile){
     showToast("Choose a photo first.");
     return;
   }
-  if(!uploadedPhotos[currentHotelId]) uploadedPhotos[currentHotelId] = [];
-  uploadedPhotos[currentHotelId].unshift({
-    isUpload:true,
-    img: pendingImageData,
-    caption: caption || (selectedTag ? `${selectedTag} — posted by you` : ''),
-    user: 'You',
-    date: 'just now'
+
+  const caption = document.getElementById('caption-input').value.trim();
+  const submitBtn = document.querySelector('.upload-panel .btn-primary');
+  submitBtn.textContent = 'Posting…';
+  submitBtn.disabled = true;
+
+  const path = `${currentHotelId}/${Date.now()}_${pendingImageFile.name}`;
+  const { error: uploadError } = await sb.storage.from('photos').upload(path, pendingImageFile);
+
+  if(uploadError){
+    showToast("Upload failed — try again.");
+    submitBtn.textContent = 'Post photo';
+    submitBtn.disabled = false;
+    return;
+  }
+
+  const { data: urlData } = sb.storage.from('photos').getPublicUrl(path);
+
+  const { error: insertError } = await sb.from('photos').insert({
+    hotel_id: currentHotelId,
+    user_id: currentUser.id,
+    image_url: urlData.publicUrl,
+    caption: caption || null,
+    tag: selectedTag || null
   });
-  pendingImageData = null;
+
+  submitBtn.textContent = 'Post photo';
+  submitBtn.disabled = false;
+
+  if(insertError){
+    showToast("Couldn't save your photo — try again.");
+    return;
+  }
+
+  pendingImageFile = null;
   document.getElementById('file-name-label').textContent = 'Choose a photo from your device';
   document.getElementById('caption-input').value = '';
   document.querySelectorAll('#tag-select .chip').forEach(c=>c.classList.remove('selected'));
   document.getElementById('upload-panel').classList.remove('open');
-  renderPhotoArea();
+  await loadPhotos(currentHotelId);
   showToast("Photo posted — thanks for keeping it real.");
 }
 
@@ -583,7 +703,8 @@ function showToast(msg){
 }
 
 /* ---------------- Init ---------------- */
-renderHotelGrid();
+restoreSession();
+loadHotels();
 </script>
 </body>
 </html>
